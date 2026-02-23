@@ -4,7 +4,7 @@
 
 __author__ = """Michael Gracie"""
 __email__ = ""
-__version__ = "0.1.1"
+__version__ = "0.2.0"
 
 from typing import Optional
 
@@ -50,3 +50,18 @@ from .frame import Frame  # noqa
 from .presentation import Presentation  # noqa
 from .spreadsheet import Spreadsheet  # noqa
 from .table import Table  # noqa
+
+__all__ = [
+    "Chart",
+    "Series",
+    "Palette",
+    "Frame",
+    "Presentation",
+    "Spreadsheet",
+    "Table",
+    "initialize_credentials",
+    "set_font",
+    "set_palette",
+    "CHART_PARAMS",
+]
+

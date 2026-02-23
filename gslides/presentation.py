@@ -680,6 +680,64 @@ class Presentation:
         logger.info("Slide successfully deleted")
         self.sl_ids.remove(slide_id)
 
+    def copy_slide(
+        self, slide_id: str, insertion_index: Optional[int] = None
+    ) -> str:
+        """Creates an exact copy of a slide within the presentation.
+
+        :param slide_id: The slide_id of the slide to duplicate
+        :type slide_id: str
+        :param insertion_index: The slide index to insert the copied slide.
+            If not provided, the slide will be inserted immediately after the original
+        :type insertion_index: int, optional
+        :return: The slide_id of the newly created slide
+        :rtype: str
+        """
+        service: Any = creds.slide_service
+        logger.info(f"Copying slide {slide_id}")
+
+        # Step 1: Duplicate the slide
+        duplicate_request = {"duplicateObject": {"objectId": slide_id}}
+
+        response = service.presentations().batchUpdate(
+            presentationId=self.presentation_id,
+            body={"requests": [duplicate_request]},
+        ).execute()
+
+        new_slide_id = response["replies"][0]["duplicateObject"]["objectId"]
+
+        # Step 2: Move to desired position if insertion_index is specified
+        if insertion_index is not None:
+            # Update the slide position using updateSlidesPosition
+            move_request = {
+                "updateSlidesPosition": {
+                    "slideObjectIds": [new_slide_id],
+                    "insertionIndex": insertion_index
+                }
+            }
+            service.presentations().batchUpdate(
+                presentationId=self.presentation_id,
+                body={"requests": [move_request]},
+            ).execute()
+            logger.info(f"Slide successfully copied and moved to index {insertion_index}")
+        else:
+            logger.info(f"Slide successfully copied with id {new_slide_id}")
+
+        # Update internal slide_ids list
+        if insertion_index is None:
+            # Insert after the original slide
+            original_index = self.sl_ids.index(slide_id)
+            self.sl_ids.insert(original_index + 1, new_slide_id)
+        else:
+            self.sl_ids.insert(insertion_index, new_slide_id)
+
+        # Update chart_ids if the slide contained charts
+        charts = json_chunk_key_extract(response, "sheetsChart")
+        for chart in charts:
+            self.ch_ids[chart["objectId"]] = chart["title"]
+
+        return new_slide_id
+
     def template(self, mapping: dict, slide_ids: list = []) -> None:
         """Replaces all text encaspulated with `{{ <TEXT> }}` with input.
 
